@@ -64,6 +64,14 @@ const media = await bot.uploadMedia(new Blob([bytes], { type: "image/png" }), "r
 await bot.sendMessage({ chat_id: chatId, content: { attachments: [{ type: "image", ...media }] } });
 ```
 
+Download an attachment received in a `message.created` webhook. Key Chat verifies and decrypts encrypted-chat media before returning the bytes. The grant is limited to this bot and lasts 7 days.
+
+```ts
+const attachment = event.data.message.attachments[0];
+const file = await bot.downloadMedia(attachment.server, attachment.media_id);
+await processImage(file.data, file.contentType);
+```
+
 ## Receive webhooks
 
 Signature verification must use the raw request body, before JSON parsing.

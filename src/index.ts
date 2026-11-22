@@ -33,6 +33,7 @@ export interface SendMessageInput {
 }
 export interface MessageResult { event_id: string; chat_id: string; duplicate: boolean }
 export interface UploadedMedia { url: string; name: string | null; mime_type: string | null; size: number }
+export interface DownloadedMedia { data: Uint8Array; contentType: string; filename: string | null }
 export interface WebhookEvent<T = Record<string, unknown>> {
   api_version: "1"; id: string; type: string; occurred_at: string; bot_id: string; data: T;
 }
@@ -75,6 +76,22 @@ export class KeyChatBot {
   async uploadMedia(file: Blob, filename = "attachment"): Promise<UploadedMedia> {
     const form = new FormData(); form.append("file", file, filename);
     return this.request("/v1/bot/media", { method: "POST", body: form });
+  }
+  async downloadMedia(server: string, mediaId: string): Promise<DownloadedMedia> {
+    const response = await fetch(`${this.baseUrl}/v1/bot/media/download/${encodeURIComponent(server)}/${encodeURIComponent(mediaId)}`, {
+      headers: { Authorization: `Bearer ${this.token}` },
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      throw new KeyChatError(response.status, body);
+    }
+    const disposition = response.headers.get("content-disposition") ?? "";
+    const encodedName = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+    return {
+      data: new Uint8Array(await response.arrayBuffer()),
+      contentType: response.headers.get("content-type") ?? "application/octet-stream",
+      filename: encodedName ? decodeURIComponent(encodedName) : null,
+    };
   }
 }
 
