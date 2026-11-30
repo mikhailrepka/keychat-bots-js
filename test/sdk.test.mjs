@@ -33,3 +33,20 @@ test("downloads bot-scoped media with authorization", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+test("reads one reply target with an encoded event id", async () => {
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, init) => {
+    captured = { url, init };
+    return Response.json({ chat_id: "chat", from_bot: false, message: { id: "$event", text: "Hello", caption: null, content: {}, attachments: [] } });
+  };
+  try {
+    const result = await new KeyChatBot("token").getMessage("$event/part", "chat id");
+    assert.equal(captured.url, "https://chat.wokey.pro/_keychat/v1/bot/messages/%24event%2Fpart?chat_id=chat%20id");
+    assert.equal(captured.init.headers.Authorization, "Bearer token");
+    assert.equal(result.message.text, "Hello");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

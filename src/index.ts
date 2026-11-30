@@ -34,6 +34,15 @@ export interface SendMessageInput {
 export interface MessageResult { event_id: string; chat_id: string; duplicate: boolean }
 export interface UploadedMedia { url: string; name: string | null; mime_type: string | null; size: number }
 export interface DownloadedMedia { data: Uint8Array; contentType: string; filename: string | null }
+export interface IncomingAttachment {
+  url: string; server: string; media_id: string; download_url: string;
+  name: string | null; mime_type: string | null; size: number | null;
+}
+export interface IncomingMessage {
+  id: string; type: string; text: string; caption: string | null;
+  content: Record<string, unknown>; attachments: IncomingAttachment[];
+}
+export interface GetMessageResult { chat_id: string; from_bot: boolean; message: IncomingMessage }
 export interface WebhookEvent<T = Record<string, unknown>> {
   api_version: "1"; id: string; type: string; occurred_at: string; bot_id: string; data: T;
 }
@@ -92,6 +101,9 @@ export class KeyChatBot {
       contentType: response.headers.get("content-type") ?? "application/octet-stream",
       filename: encodedName ? decodeURIComponent(encodedName) : null,
     };
+  }
+  getMessage(eventId: string, chatId: string): Promise<GetMessageResult> {
+    return this.request(`/v1/bot/messages/${encodeURIComponent(eventId)}?chat_id=${encodeURIComponent(chatId)}`, { method: "GET" });
   }
 }
 

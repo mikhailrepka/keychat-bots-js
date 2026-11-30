@@ -72,6 +72,16 @@ const file = await bot.downloadMedia(attachment.server, attachment.media_id);
 await processImage(file.data, file.contentType);
 ```
 
+Read the source message of a reply without requesting chat history:
+
+```ts
+const replyId = event.data.message.content?.["m.relates_to"]?.["m.in_reply_to"]?.event_id;
+if (replyId) {
+  const replied = await bot.getMessage(replyId, event.data.chat_id);
+  console.log(replied.message.text);
+}
+```
+
 ## Receive webhooks
 
 Signature verification must use the raw request body, before JSON parsing.
